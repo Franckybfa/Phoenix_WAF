@@ -1,6 +1,4 @@
 """
-WAF Personnalisé — Projet ENSAM Casablanca
-Auteur : ENSAM Cybersecurity Project
 
 Architecture :
     Client  →  [ WAF Python :8080 ]  →  DVWA
@@ -29,9 +27,9 @@ from urllib.parse import (
 )
 import threading
 import time
-# ============================================================
+
 # CONFIGURATION
-# ============================================================
+
 
 WAF_HOST = "0.0.0.0"
 WAF_PORT = 8080
@@ -47,9 +45,8 @@ LOG_FILE = "waf.log"
 
 
 
-# ============================================================
+
 # IP TRACKING — Score cumulatif + Banlist (in-memory)
-# ============================================================
 
 ip_scores = {}        # { "ip": int }
 ip_banlist = set()    # { "ip" }
@@ -63,9 +60,8 @@ BAN_THRESHOLD = 30
 SCORE_TTL = 300       # { "ip": timestamp_derniere_requete }
 ip_last_seen = {}
 
-# ============================================================
+
 # HEADERS
-# ============================================================
 
 SAFE_HEADERS = {
     "host",
@@ -93,9 +89,8 @@ INSPECT_HEADERS = {
     "x-forwarded-for"
 }
 
-# ============================================================
+
 # LOGGING
-# ============================================================
 
 logging.basicConfig(
     filename=LOG_FILE,
@@ -106,15 +101,13 @@ logging.basicConfig(
 
 logger = logging.getLogger("WAF")
 
-# ============================================================
+
 # RULES
-# ============================================================
+
 
 RULES = [
 
-    # ========================================================
     # SQL INJECTION
-    # ========================================================
 
     {
         "name": "SQLi - UNION SELECT",
@@ -236,9 +229,7 @@ RULES = [
         )
     },
 
-    # ========================================================
     # XSS
-    # ========================================================
 
     {
         "name": "XSS - Script Tag",
@@ -340,9 +331,8 @@ RULES = [
         )
     },
 
-    # ========================================================
     # LFI / PATH TRAVERSAL
-    # ========================================================
+    
 
     {
         "name": "LFI - Directory Traversal",
@@ -404,9 +394,9 @@ RULES = [
         )
     },
 
-    # ========================================================
+    
     # RCE
-    # ========================================================
+    
 
     {
         "name": "RCE - Shell Chaining",
@@ -468,9 +458,8 @@ RULES = [
         )
     },
 
-    # ========================================================
+    
     # SSRF
-    # ========================================================
 
     {
         "name": "SSRF - Localhost Access",
@@ -522,9 +511,7 @@ RULES = [
         )
     },
 
-    # ========================================================
     # XXE
-    # ========================================================
 
     {
         "name": "XXE - DOCTYPE ENTITY",
@@ -566,9 +553,8 @@ RULES = [
         )
     },
 
-    # ========================================================
     # SCANNERS
-    # ========================================================
+
 
     {
         "name": "Scanner - SQLMap",
@@ -611,9 +597,7 @@ RULES = [
     }
 ]
 
-# ============================================================
 # BLOCK PAGE
-# ============================================================
 
 BLOCK_PAGE = b"""
 <!DOCTYPE html>
@@ -676,9 +660,7 @@ RULE_NAME
 </html>
 """
 
-# ============================================================
 # DETECTION ENGINE
-# ============================================================
 
 class DetectionResult:
 
@@ -702,9 +684,8 @@ class DetectionResult:
 
         return self.score >= BLOCK_THRESHOLD
 
-# ============================================================
+
 # NORMALIZATION
-# ============================================================
 
 def normalize(value: str):
 
@@ -718,9 +699,7 @@ def normalize(value: str):
         double_decoded
     ]))
 
-# ============================================================
 # INSPECTION
-# ============================================================
 
 def inspect_value(value: str, zone: str):
 
@@ -745,9 +724,7 @@ def inspect_value(value: str, zone: str):
 
     return result
 
-# ============================================================
 # WAF HANDLER
-# ============================================================
 
 class WAFHandler(BaseHTTPRequestHandler):
 
@@ -985,16 +962,16 @@ class WAFHandler(BaseHTTPRequestHandler):
                     if k.lower() in ("transfer-encoding", "connection", "keep-alive", "content-length"):
                         continue
 
-                    # ✅ Réécriture du Set-Cookie pour aligner sur le domaine du WAF
+                    # Réécriture du Set-Cookie pour aligner sur le domaine du WAF
                     if k.lower() == "set-cookie":
                         v = v.replace(
                             f"domain={TARGET_HOST}", 
                             "domain=localhost"
                         )
-                        # ✅ Supprimer SameSite=Strict qui bloque les cookies cross-origin
+                        #  Supprimer SameSite=Strict qui bloque les cookies cross-origin
                         v = v.replace("SameSite=Strict", "SameSite=Lax")
 
-                    # ✅ Réécriture des Location pour pointer vers le WAF
+                    # Réécriture des Location pour pointer vers le WAF
                     if k.lower() == "location":
                         v = v.replace(
                             f"http://{TARGET_HOST}:{TARGET_PORT}",
@@ -1014,7 +991,7 @@ class WAFHandler(BaseHTTPRequestHandler):
                 if k.lower() in ("transfer-encoding", "connection", "content-length"):
                     continue
 
-                # ✅ Même réécriture pour les réponses d'erreur (302 login)
+                #  Même réécriture pour les réponses d'erreur (302 login)
                 if k.lower() == "set-cookie":
                     v = v.replace(
                         f"domain={TARGET_HOST}",
@@ -1153,7 +1130,7 @@ class WAFHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
-# ============================================================
+
 # MAIN
 # ============================================================
 
